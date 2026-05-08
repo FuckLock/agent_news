@@ -1,0 +1,16 @@
+.DS_Store
+.env
+.env*.local
+.data/
+.next/
+node_modules/
+out/
+dist/
+coverage/
+*.log
+pnpm-debug.log*
+.codex-hook-logs/
+.codex/hooks/logs/
+.codex/.needs-review
+.codex/.review-snapshot
+tsconfig.tsbuildinfo

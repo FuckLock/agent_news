@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { ZodError } from "zod";
+import {
+  listSourceSettingsAction,
+  saveSourceSettingsAction,
+} from "@/server/actions/source-actions";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function errorResponse(error: unknown) {
+  if (error instanceof ZodError) {
+    return NextResponse.json(
+      { error: "输入格式无效。", issues: error.issues.map(({ path, message }) => ({ path, message })) },
+      { status: 400 },
+    );
+  }
+
+  return NextResponse.json(
+    { error: error instanceof Error ? error.message : "请求处理失败。" },
+    { status: 500 },
+  );
+}
+
+export async function GET() {
+  try {
+    const sources = await listSourceSettingsAction();
+    return NextResponse.json({ sources });
+  } catch (error: unknown) {
+    return errorResponse(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const payload: unknown = await request.json();
+    const source = await saveSourceSettingsAction(payload);
+    return NextResponse.json({ source });
+  } catch (error: unknown) {
+    return errorResponse(error);
+  }
+}

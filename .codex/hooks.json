@@ -1,0 +1,79 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./.codex/hooks/detect-feedback-signal.sh",
+            "timeout": 5,
+            "statusMessage": "Detecting feedback signal"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./.codex/hooks/check-evolution.sh",
+            "timeout": 10,
+            "statusMessage": "Checking feedback evolution signals"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|functions.exec_command|exec_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./.codex/hooks/pre-commit-check.sh",
+            "timeout": 30,
+            "statusMessage": "Running pre-commit check"
+          },
+          {
+            "type": "command",
+            "command": "./.codex/hooks/kill-dev-ports.sh",
+            "timeout": 10,
+            "statusMessage": "Checking common dev ports"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|functions.exec_command|exec_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./.codex/hooks/auto-push.sh",
+            "timeout": 15,
+            "statusMessage": "Checking opt-in auto-push"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./.codex/hooks/mark-review-needed.sh",
+            "timeout": 3,
+            "statusMessage": "Marking review state"
+          },
+          {
+            "type": "command",
+            "command": "./.codex/hooks/stop-gate.sh",
+            "timeout": 5,
+            "statusMessage": "Checking review gate"
+          }
+        ]
+      }
+    ]
+  }
+}
