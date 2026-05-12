@@ -9,7 +9,7 @@ export function Topbar() {
         <span className="sr-only">搜索</span>
         <input
           className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--gar-text-muted)]"
-          placeholder="搜索事件、资产、来源"
+          placeholder="搜索机会、资产、来源"
           type="search"
         />
       </label>

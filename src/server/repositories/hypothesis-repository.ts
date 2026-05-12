@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { hypotheses, insightCards, reviewLogs, validationMetrics } from "@/db/schema";
+import { assignValidationTasksToHypothesis } from "@/server/repositories/validation-task-repository";
 import {
   hypothesisStatuses,
   type HypothesisStatus,
@@ -66,12 +67,24 @@ function defaultReviewAt(cycle: Cycle) {
 function cardToView(row: InsightCardRow): InsightCardView {
   return {
     id: row.id,
+    opportunityCandidateId: row.opportunityCandidateId,
     eventClusterId: row.eventClusterId,
     manualRawItemId: row.manualRawItemId,
+    title: row.title,
     summaryZh: row.summaryZh,
+    sensitiveSignals: parseJson(row.sensitiveSignalsJson, []) as InsightCardView["sensitiveSignals"],
+    opportunityTypes: parseJson(row.opportunityTypesJson, []) as InsightCardView["opportunityTypes"],
+    impactObjects: parseJson(row.impactObjectsJson, []) as string[],
     facts: parseJson(row.factsJson, []) as InsightCardView["facts"],
     inferences: parseJson(row.inferencesJson, []) as InsightCardView["inferences"],
     hypotheses: parseJson(row.hypothesesJson, []) as InsightCardView["hypotheses"],
+    valuePath: parseJson(row.valuePathJson, undefined) as InsightCardView["valuePath"],
+    scoreBreakdown: parseJson(row.scoreBreakdownJson, undefined) as InsightCardView["scoreBreakdown"],
+    sourceTrace: parseJson(row.sourceTraceJson, []) as InsightCardView["sourceTrace"],
+    evidenceMatrix: parseJson(row.evidenceMatrixJson, []) as InsightCardView["evidenceMatrix"],
+    nextValidationActions: parseJson(row.nextValidationActionsJson, []) as InsightCardView["nextValidationActions"],
+    counterEvidence: parseJson(row.counterEvidenceJson, []) as InsightCardView["counterEvidence"],
+    validationTaskDrafts: parseJson(row.validationTaskDraftsJson, []) as InsightCardView["validationTaskDrafts"],
     risks: parseJson(row.risksJson, []) as string[],
     confidence: safeConfidence(row.confidence),
     cycle: safeCycle(row.cycle),
@@ -176,6 +189,14 @@ export async function getHypothesis(id: string) {
   return hydrated[0];
 }
 
+export async function findHypothesisIdByInsightCardId(insightCardId: string) {
+  const row = await db.query.hypotheses.findFirst({
+    where: eq(hypotheses.insightCardId, insightCardId),
+  });
+
+  return row?.id;
+}
+
 export async function createHypothesisFromCard(input: {
   insightCardId: string;
   reviewAt?: string;
@@ -192,6 +213,10 @@ export async function createHypothesisFromCard(input: {
     where: eq(hypotheses.insightCardId, card.id),
   });
   if (existing) {
+    await assignValidationTasksToHypothesis({
+      hypothesisId: existing.id,
+      insightCardId: card.id,
+    });
     return getHypothesis(existing.id);
   }
 
@@ -222,7 +247,11 @@ export async function createHypothesisFromCard(input: {
     id: randomUUID(),
     hypothesisId: id,
     nextStatus: "observing",
-    note: "从信息差卡片保存为假设。",
+    note: "从机会解读卡片保存为假设。",
+  });
+  await assignValidationTasksToHypothesis({
+    hypothesisId: id,
+    insightCardId: card.id,
   });
 
   return getHypothesis(id);

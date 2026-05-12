@@ -17,6 +17,8 @@ const noteSchema = z.object({
   eventClusterId: z.string().min(1).optional(),
   insightCardId: z.string().min(1).optional(),
   hypothesisId: z.string().min(1).optional(),
+  opportunityCandidateId: z.string().min(1).optional(),
+  validationTaskId: z.string().min(1).optional(),
 });
 
 function errorResponse(error: unknown) {

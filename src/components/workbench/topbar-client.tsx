@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Search, SlidersHorizontal } from "lucide-react";
+import { CalendarDays, Radar, Search, SlidersHorizontal } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { RefreshButton } from "@/components/layout/refresh-button";
@@ -41,6 +41,7 @@ export function WorkbenchTopbarClient() {
   const searchParams = useSearchParams();
   const currentQuery = searchParams.get("q") ?? "";
   const [query, setQuery] = useState(currentQuery);
+  const isOpportunityPath = pathname === "/opportunities";
 
   useEffect(() => {
     setQuery(currentQuery);
@@ -116,20 +117,54 @@ export function WorkbenchTopbarClient() {
       >
         <Search aria-hidden="true" className="size-4" />
         <label className="sr-only" htmlFor="workbench-search">
-          搜索事件、资产、来源
+          {isOpportunityPath ? "搜索机会、信号、类型" : "搜索机会、资产、来源"}
         </label>
         <input
           className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--gar-text-muted)]"
           id="workbench-search"
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索事件、资产、来源"
+          placeholder={isOpportunityPath ? "搜索机会、信号、类型" : "搜索机会、资产、来源"}
           type="search"
           value={query}
         />
       </form>
 
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 lg:gap-3">
-        {configs.map((config, index) => {
+        {isOpportunityPath ? (
+          <>
+            <button
+              className={[
+                "inline-flex h-9 items-center rounded-[6px] border px-3 text-[13px] font-semibold",
+                searchParams.get("priority") === "70"
+                  ? "border-[var(--gar-text-primary)] bg-[var(--gar-text-primary)] text-white"
+                  : "border-[var(--gar-border)] bg-white text-[var(--gar-text-primary)]",
+              ].join(" ")}
+              onClick={() => pushParams({ priority: searchParams.get("priority") === "70" ? "" : "70" })}
+              type="button"
+            >
+              优先级 &gt; 70
+            </button>
+            <button
+              className={[
+                "inline-flex h-9 items-center rounded-[6px] border px-3 text-[13px] font-semibold",
+                searchParams.get("gap") === "1"
+                  ? "border-[var(--gar-text-primary)] bg-[var(--gar-text-primary)] text-white"
+                  : "border-[var(--gar-border)] bg-white text-[var(--gar-text-primary)]",
+              ].join(" ")}
+              onClick={() => pushParams({ gap: searchParams.get("gap") === "1" ? "" : "1" })}
+              type="button"
+            >
+              仅看证据缺口
+            </button>
+            <a
+              className="inline-flex h-9 items-center gap-2 rounded-[6px] border border-[var(--gar-border)] bg-white px-3 text-[13px] font-semibold text-[var(--gar-text-primary)]"
+              href="/scan-tasks"
+            >
+              <Radar aria-hidden="true" className="size-4 text-[var(--gar-text-secondary)]" />
+              扫描任务
+            </a>
+          </>
+        ) : configs.map((config, index) => {
           const values = config.options.map((option) => option.value);
           const value = valueOrFallback(searchParams.get(config.name), values, config.fallback);
 

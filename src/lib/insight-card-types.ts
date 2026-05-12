@@ -1,4 +1,14 @@
 import type { Cycle, Confidence } from "@/lib/design-tokens";
+import type {
+  OpportunityCounterEvidence,
+  OpportunityScoreBreakdown,
+  OpportunitySourceTrace,
+  OpportunityType,
+  OpportunityValidationAction,
+  OpportunityValuePath,
+  SensitiveSignal,
+} from "@/lib/opportunity-types";
+import type { ValidationTaskDraft } from "@/lib/validation-task-types";
 
 export type InsightSourceLink = {
   rawItemId: string;
@@ -29,17 +39,37 @@ export type InsightEvidenceGap = {
   missingEvidence: string[];
   missingSources: string[];
   priceEvidenceMissing: boolean;
+  counterEvidenceMissing: boolean;
+  note: string;
+};
+
+export type InsightEvidenceMatrixItem = {
+  evidenceType: string;
+  status: "present" | "missing" | "weak";
+  sourceCount: number;
   note: string;
 };
 
 export type InsightCardView = {
   id: string;
+  opportunityCandidateId?: string | null;
   eventClusterId?: string | null;
   manualRawItemId?: string | null;
+  title?: string | null;
   summaryZh: string;
+  sensitiveSignals: SensitiveSignal[];
+  opportunityTypes: OpportunityType[];
+  impactObjects: string[];
   facts: InsightFact[];
   inferences: InsightInference[];
   hypotheses: InsightHypothesis[];
+  valuePath?: OpportunityValuePath;
+  scoreBreakdown?: OpportunityScoreBreakdown;
+  sourceTrace: OpportunitySourceTrace[];
+  evidenceMatrix: InsightEvidenceMatrixItem[];
+  nextValidationActions: OpportunityValidationAction[];
+  counterEvidence: OpportunityCounterEvidence[];
+  validationTaskDrafts: ValidationTaskDraft[];
   risks: string[];
   confidence: Confidence;
   cycle: Cycle;

@@ -40,11 +40,11 @@ export function RefreshButton() {
         className="inline-flex h-10 items-center justify-center gap-2 rounded-[6px] bg-[var(--gar-brand)] px-4 text-[13px] font-semibold text-white disabled:opacity-60"
         disabled={loading}
         onClick={refresh}
-        title="刷新采集"
+        title="重新扫描"
         type="button"
       >
         <RefreshCw aria-hidden="true" className={["size-4", loading ? "animate-spin" : ""].join(" ")} />
-        {loading ? "刷新中" : "刷新"}
+        {loading ? "扫描中" : "重新扫描"}
       </button>
       {message ? (
         <span className="hidden max-w-[220px] truncate text-xs text-[var(--gar-text-secondary)] xl:inline">

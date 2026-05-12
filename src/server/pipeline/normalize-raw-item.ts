@@ -2,7 +2,7 @@ import type { rawItems } from "@/db/schema";
 
 type RawItemRow = typeof rawItems.$inferSelect;
 
-export type EvidenceType = "news" | "primary" | "data" | "price";
+export type EvidenceType = "news" | "primary" | "data" | "price" | "counter";
 
 export type NormalizedRawItem = {
   rawItemId: string;

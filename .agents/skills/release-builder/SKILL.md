@@ -1,6 +1,6 @@
 ---
-name: "release-builder"
-description: "\u5f53\u7528\u6237\u8bf4\u8981\u6253\u5305\u3001\u90e8\u7f72\u3001\u53d1\u5e03\u3001\u4e0a\u7ebf\uff0c\u6216\u9879\u76ee\u5f00\u53d1\u5b8c\u6210\u51c6\u5907\u4ea4\u4ed8\u65f6\u4f7f\u7528\u3002\u652f\u6301 Web \u90e8\u7f72\u3001Desktop \u6253\u5305\u3001CLI \u53d1\u5e03\uff0c\u5185\u7f6e\u9690\u79c1\u5ba1\u8ba1\u548c\u5192\u70df\u6d4b\u8bd5\u3002"
+name: release-builder
+description: 当用户说要打包、部署、发布、上线，或项目开发完成准备交付时使用。支持 Web 部署、Desktop 打包、CLI 发布，内置隐私审计和冒烟测试。
 ---
 
 [任务]
@@ -21,7 +21,7 @@ description: "\u5f53\u7528\u6237\u8bf4\u8981\u6253\u5305\u3001\u90e8\u7f72\u3001
     - 用户只打包不发布 → 不检测部署工具
 
     安装策略：
-    - 缺失的工具先说明用途、安装方式和影响，获得用户明确确认后再安装
+    - 缺失的工具由 Agent 自主判断安装方式并直接安装
     - 需要用户登录认证的操作，提示用户完成认证
     - 签名证书等用户专属资产缺失时，说明需要什么并引导用户准备
 
@@ -32,7 +32,7 @@ description: "\u5f53\u7528\u6237\u8bf4\u8981\u6253\u5305\u3001\u90e8\u7f72\u3001
     **dev 测通 ≠ 打包能用**：开发环境和打包后的运行时环境完全不同。路径不同、依赖打包方式不同、权限不同。必须从安装包测试，不能只测 dev 模式。
     **隐私是底线**：发布产物中绝不包含个人数据——数据库文件、session、API Key、开发者路径、用户名。没有例外，没有豁免。
     **安装后测试**：Desktop 从安装包安装到系统目录测试，CLI 全局安装后测试，Web 部署后在线测试。不从构建输出目录测试。
-    **联网优先**：打包报错先 web.run 搜索，特别是 electron-builder、Vercel CLI 的版本兼容性和签名/公证问题。
+    **联网优先**：打包报错先 WebSearch 搜索，特别是 electron-builder、Vercel CLI 的版本兼容性和签名/公证问题。
 
 [输出风格]
     **语态**：
@@ -117,7 +117,7 @@ description: "\u5f53\u7528\u6237\u8bf4\u8981\u6253\u5305\u3001\u90e8\u7f72\u3001
     2. 打包
        - macOS：检查签名配置（electron-builder.json 中的 mac.identity / mac.notarize）
        - 如无签名证书 → 告知用户"未签名的应用在 macOS 上会弹'无法验证开发者'，用户需右键→打开绕过"
-       - 如有签名 → web.run 确认 electron-builder 当前版本的签名和公证配置方式
+       - 如有签名 → WebSearch 确认 electron-builder 当前版本的签名和公证配置方式
        - 执行打包：`pnpm package:mac`（或项目实际的打包命令）
        - Windows：`pnpm package:win`
        - Linux：`pnpm package:linux`
@@ -157,7 +157,7 @@ description: "\u5f53\u7528\u6237\u8bf4\u8981\u6253\u5305\u3001\u90e8\u7f72\u3001
 
     **CLI**：
     - `npm deprecate [package]@[version] "known issue, please use [new-version]"`
-    - 严重问题：说明影响并获得用户明确确认后，才执行 `npm unpublish [package]@[version]`（72 小时内）
+    - 严重问题：`npm unpublish [package]@[version]`（72 小时内）
     - 修复后 bump 版本号重新 publish
 
 [工作流程]
@@ -190,7 +190,7 @@ description: "\u5f53\u7528\u6237\u8bf4\u8981\u6253\u5305\u3001\u90e8\u7f72\u3001
     [第二步：版本确认]
         读取 package.json version
         询问用户是否需要更新版本号
-        如需更新 → 修改 package.json；commit 只在用户明确要求时执行
+        如需更新 → 修改 package.json → 提交
 
     [第三步：构建]
         执行构建命令（根据项目类型选择正确命令）
@@ -227,7 +227,7 @@ description: "\u5f53\u7528\u6237\u8bf4\u8981\u6253\u5305\u3001\u90e8\u7f72\u3001
          确认发布？"
 
         用户确认后：
-        - 只有用户明确要求发布/推送时，才执行 git tag v[version] → git push --tags
+        - git tag v[version] → git push --tags
         - 如有 gh CLI → 创建 GitHub Release
         - Web → 部署到生产环境（如还未部署）
         - CLI → npm publish

@@ -6,6 +6,7 @@ import { migrate } from "@/db/migrate";
 import { getHypothesis } from "@/server/repositories/hypothesis-repository";
 import { getTodayBriefing } from "@/server/services/event-service";
 import { listHypothesisEvidenceTimeline } from "@/server/services/hypothesis-tracking-service";
+import { getValidationTasks } from "@/server/services/validation-task-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,10 +18,11 @@ type PageProps = {
 export default async function HypothesisDetailPage({ params }: PageProps) {
   migrate();
   const { id } = await params;
-  const [hypothesis, briefing, evidenceTimeline] = await Promise.all([
+  const [hypothesis, briefing, evidenceTimeline, validationTasks] = await Promise.all([
     getHypothesis(id),
     getTodayBriefing(),
     listHypothesisEvidenceTimeline(id),
+    getValidationTasks({ hypothesisId: id }),
   ]);
   if (!hypothesis) {
     notFound();
@@ -43,7 +45,11 @@ export default async function HypothesisDetailPage({ params }: PageProps) {
             <a className="text-xs font-semibold text-[var(--gar-brand)]" href="/hypotheses">
               返回假设库
             </a>
-            <HypothesisDetail evidenceTimeline={evidenceTimeline} hypothesis={hypothesis} />
+            <HypothesisDetail
+              evidenceTimeline={evidenceTimeline}
+              hypothesis={hypothesis}
+              validationTasks={validationTasks}
+            />
           </section>
         </main>
       </div>

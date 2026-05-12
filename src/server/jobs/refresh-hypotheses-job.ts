@@ -16,7 +16,7 @@ export async function runRefreshHypothesesJob() {
   try {
     const tracking = await refreshHypothesisTracking();
     const due = await refreshDueReviewNotifications();
-    const itemsWritten = tracking.evidenceWritten + due.dueReviewNotifications;
+    const itemsWritten = tracking.evidenceWritten + tracking.tasksUpdated + due.dueReviewNotifications;
 
     await finishJobRun({
       jobId,

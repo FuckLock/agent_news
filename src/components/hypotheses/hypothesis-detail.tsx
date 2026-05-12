@@ -5,6 +5,12 @@ import { ReviewEditor } from "@/components/hypotheses/review-editor";
 import { StatusControl } from "@/components/hypotheses/status-control";
 import { CycleTag, Tag } from "@/components/ui/tag";
 import {
+  sourceBoundaryLabel,
+  validationEvidenceTypeLabel,
+  validationTaskStatusLabel,
+  type ValidationTaskView,
+} from "@/lib/validation-task-types";
+import {
   type EvidenceTimelineItem,
   hypothesisStatusLabel,
   type HypothesisStatus,
@@ -14,6 +20,7 @@ import {
 type HypothesisDetailProps = {
   evidenceTimeline: EvidenceTimelineItem[];
   hypothesis: HypothesisView;
+  validationTasks: ValidationTaskView[];
 };
 
 function formatDate(value?: string | null) {
@@ -37,7 +44,11 @@ function statusLabel(status?: HypothesisStatus | null) {
   return status ? hypothesisStatusLabel[status] : "初始";
 }
 
-export function HypothesisDetail({ evidenceTimeline, hypothesis }: HypothesisDetailProps) {
+export function HypothesisDetail({
+  evidenceTimeline,
+  hypothesis,
+  validationTasks,
+}: HypothesisDetailProps) {
   const card = hypothesis.card;
 
   return (
@@ -111,6 +122,37 @@ export function HypothesisDetail({ evidenceTimeline, hypothesis }: HypothesisDet
         </div>
 
         <div className="grid content-start gap-4">
+          <section className="rounded-[8px] border border-[var(--gar-border)] bg-[var(--gar-surface)] p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <ListChecks aria-hidden="true" className="size-4 text-[var(--gar-brand)]" />
+              <h2 className="text-[15px] font-semibold">关联验证任务</h2>
+            </div>
+            {validationTasks.length === 0 ? (
+              <p className="text-[13px] leading-5 text-[var(--gar-text-secondary)]">
+                暂无关联验证任务，可从机会解读卡片的下一步验证中创建。
+              </p>
+            ) : (
+              <div className="grid gap-3">
+                {validationTasks.map((task) => (
+                  <a
+                    className="grid gap-2 rounded-[6px] bg-[var(--gar-surface-alt)] p-3 hover:bg-[var(--gar-neutral-soft)]"
+                    href={`/validation-tasks?taskId=${task.id}`}
+                    key={task.id}
+                  >
+                    <div className="flex flex-wrap gap-2">
+                      <Tag tone="source">{validationTaskStatusLabel[task.status]}</Tag>
+                      <Tag tone="evidence">{validationEvidenceTypeLabel[task.evidenceType]}</Tag>
+                      <Tag>{sourceBoundaryLabel[task.sourceBoundary]}</Tag>
+                    </div>
+                    <p className="text-[13px] font-semibold leading-5">{task.title}</p>
+                    {task.resultSummary ? (
+                      <p className="text-xs leading-5 text-[var(--gar-text-secondary)]">{task.resultSummary}</p>
+                    ) : null}
+                  </a>
+                ))}
+              </div>
+            )}
+          </section>
           <HypothesisLearningActions hypothesis={hypothesis} />
           <ReviewEditor hypothesisId={hypothesis.id} status={hypothesis.status} />
           <section className="rounded-[8px] border border-[var(--gar-border)] bg-[var(--gar-surface)] p-4">

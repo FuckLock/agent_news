@@ -6,6 +6,17 @@ import { jobRuns } from "@/db/schema";
 export type JobRunStatus = "queued" | "running" | "success" | "degraded" | "failed";
 export type JobRunTrigger = "manual_refresh" | "scheduled_refresh" | "manual_link" | "hypothesis_refresh";
 
+function parseJson(value: string) {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : {};
+  } catch {
+    return {};
+  }
+}
+
 export async function createJobRun(input: {
   trigger: JobRunTrigger;
   sourceIds?: string[];
@@ -57,6 +68,19 @@ export async function finishJobRun(input: {
       updatedAt: sql`CURRENT_TIMESTAMP`,
     })
     .where(eq(jobRuns.id, input.jobId));
+}
+
+export async function mergeJobRunMetadata(jobId: string, patch: Record<string, unknown>) {
+  const row = await db.query.jobRuns.findFirst({ where: eq(jobRuns.id, jobId) });
+  const metadata = row ? parseJson(row.metadataJson) : {};
+
+  await db
+    .update(jobRuns)
+    .set({
+      metadataJson: JSON.stringify({ ...metadata, ...patch }),
+      updatedAt: sql`CURRENT_TIMESTAMP`,
+    })
+    .where(eq(jobRuns.id, jobId));
 }
 
 export async function listRecentJobRuns(limit = 20) {

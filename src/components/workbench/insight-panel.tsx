@@ -4,15 +4,19 @@ import { Brain, FileQuestion, RefreshCw, Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CardLearningActions } from "@/components/learning/card-learning-actions";
 import { EvidenceGapList } from "@/components/workbench/evidence-gap-list";
-import { CycleTag, RiskTag, Tag } from "@/components/ui/tag";
+import { InsightCardDetails } from "@/components/workbench/insight-card-details";
+import { InsightSourceSummary } from "@/components/workbench/insight-source-summary";
+import { CycleTag, Tag } from "@/components/ui/tag";
 import { disclaimerText, type EventSummary } from "@/lib/event-types";
 import type { HypothesisView } from "@/lib/hypothesis-types";
 import type { InsightCardApiResponse, InsightCardView } from "@/lib/insight-card-types";
+import type { OpportunityCandidateView } from "@/lib/opportunity-types";
 
 type InsightPanelProps = {
   aiConfigured: boolean;
   initialCard?: InsightCardView;
   manualRawItemId?: string;
+  selectedCandidate?: OpportunityCandidateView;
   selectedEvent?: EventSummary;
 };
 
@@ -24,23 +28,32 @@ export function InsightPanel({
   aiConfigured,
   initialCard,
   manualRawItemId,
+  selectedCandidate,
   selectedEvent,
 }: InsightPanelProps) {
   const [card, setCard] = useState(initialCard);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string>();
+  const [createdDrafts, setCreatedDrafts] = useState<Set<number>>(new Set());
+  const [creatingDraftIndex, setCreatingDraftIndex] = useState<number>();
   const [savedHypothesisId, setSavedHypothesisId] = useState<string>();
   const [savingHypothesis, setSavingHypothesis] = useState(false);
-  const hasSelection = Boolean(selectedEvent || manualRawItemId);
+  const hasSelection = Boolean(selectedEvent || selectedCandidate || manualRawItemId);
+  const eventClusterId = selectedEvent?.id;
+  const opportunityCandidateId = selectedCandidate?.id;
+  const canGenerate = Boolean(eventClusterId || opportunityCandidateId || manualRawItemId);
 
   useEffect(() => {
     setCard(initialCard);
+    setCreatedDrafts(new Set());
+    setCreatingDraftIndex(undefined);
     setMessage(undefined);
     setSavedHypothesisId(undefined);
-  }, [initialCard, manualRawItemId, selectedEvent?.id]);
+  }, [initialCard, manualRawItemId, selectedCandidate?.id, selectedEvent?.id]);
 
   const generate = async (forceRefresh = false) => {
-    if (!hasSelection) {
+    if (!hasSelection || !canGenerate) {
+      setMessage("该候选缺少可生成卡片的事件关联。");
       return;
     }
 
@@ -50,9 +63,10 @@ export function InsightPanel({
     try {
       const response = await fetch("/api/insight-cards", {
         body: JSON.stringify({
-          eventClusterId: selectedEvent?.id,
+          eventClusterId,
           forceRefresh,
           manualRawItemId,
+          opportunityCandidateId,
         }),
         headers: { "Content-Type": "application/json" },
         method: "POST",
@@ -102,14 +116,45 @@ export function InsightPanel({
     }
   };
 
+  const createValidationTask = async (draftIndex: number) => {
+    if (!card) {
+      return;
+    }
+
+    setCreatingDraftIndex(draftIndex);
+    setMessage(undefined);
+
+    try {
+      const response = await fetch("/api/validation-tasks", {
+        body: JSON.stringify({ draftIndex, insightCardId: card.id }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      });
+      const payload = await response.json() as {
+        error?: string;
+        task?: { id: string };
+      };
+      if (!response.ok || !payload.task) {
+        throw new Error(payload.error ?? "验证任务创建失败。");
+      }
+
+      setCreatedDrafts((current) => new Set([...current, draftIndex]));
+      setMessage("已创建验证任务。");
+    } catch (error: unknown) {
+      setMessage(error instanceof Error ? error.message : "验证任务创建失败。");
+    } finally {
+      setCreatingDraftIndex(undefined);
+    }
+  };
+
   if (!hasSelection) {
     return (
       <aside className="w-full shrink-0 rounded-[8px] border border-[var(--gar-border)] bg-[var(--gar-surface)] p-5 lg:w-[420px]">
         <div className="flex min-h-80 flex-col items-center justify-center gap-3 text-center">
           <FileQuestion aria-hidden="true" className="size-6 text-[var(--gar-brand)]" />
-          <h2 className="text-base font-semibold">选择事件生成卡片</h2>
+          <h2 className="text-base font-semibold">选择机会生成卡片</h2>
           <p className="max-w-72 text-xs leading-5 text-[var(--gar-text-secondary)]">
-            信息流为空时，先刷新采集或添加手动线索。
+            机会流为空时，先重新扫描或添加手动线索。
           </p>
         </div>
       </aside>
@@ -121,31 +166,13 @@ export function InsightPanel({
       <div className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[var(--gar-brand)]">信息差卡片</p>
-            <h2 className="mt-1 text-xl font-semibold leading-7">结构化解读</h2>
+            <p className="text-xs font-semibold text-[var(--gar-brand)]">机会解读卡片</p>
+            <h2 className="mt-1 text-xl font-semibold leading-7">结构化机会解读</h2>
           </div>
           <Brain aria-hidden="true" className="size-5 text-[var(--gar-brand)]" />
         </div>
 
-        <section className="grid gap-3 rounded-[8px] bg-[var(--gar-surface-alt)] p-4">
-            {selectedEvent ? (
-              <div className="flex flex-wrap gap-2">
-                <CycleTag cycle={selectedEvent.cycle} />
-                <RiskTag risk={selectedEvent.riskLevel} />
-                <Tag tone="source">{selectedEvent.priorityScore} 优先级</Tag>
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                <Tag tone="source">手动线索</Tag>
-              </div>
-            )}
-          <h3 className="text-base font-semibold leading-6">
-            {selectedEvent?.title ?? card?.sourceLinks[0]?.title ?? "手动线索"}
-          </h3>
-          <p className="text-[13px] leading-5 text-[var(--gar-text-secondary)]">
-            {selectedEvent?.summary ?? card?.summaryZh ?? "线索已保存，可生成结构化信息差卡片。"}
-          </p>
-        </section>
+        <InsightSourceSummary card={card} selectedCandidate={selectedCandidate} selectedEvent={selectedEvent} />
 
         {!aiConfigured || card?.generationStatus === "degraded" ? (
           <section className="rounded-[8px] bg-[var(--gar-warning-soft)] p-3 text-xs leading-5 text-[var(--gar-warning)]">
@@ -156,7 +183,7 @@ export function InsightPanel({
         <div className="flex flex-wrap gap-2">
           <button
             className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-[var(--gar-brand)] px-4 text-[13px] font-semibold text-white disabled:opacity-60"
-            disabled={loading}
+            disabled={loading || !canGenerate}
             onClick={() => generate(false)}
             type="button"
           >
@@ -165,7 +192,7 @@ export function InsightPanel({
           </button>
           <button
             className="inline-flex h-10 items-center gap-2 rounded-[6px] border border-[var(--gar-border)] bg-white px-3 text-[13px] font-semibold disabled:opacity-60"
-            disabled={loading}
+            disabled={loading || !canGenerate}
             onClick={() => generate(true)}
             type="button"
           >
@@ -194,6 +221,13 @@ export function InsightPanel({
               </div>
               <p className="text-xs leading-5 text-[var(--gar-text-muted)]">{card.cycleRationale}</p>
             </section>
+
+            <InsightCardDetails
+              card={card}
+              createdDrafts={createdDrafts}
+              creatingDraftIndex={creatingDraftIndex}
+              onCreateValidationTask={createValidationTask}
+            />
 
             <section className="grid gap-2 border-t border-[var(--gar-border)] pt-4">
               {sectionTitle("事实")}

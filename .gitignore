@@ -7,6 +7,17 @@ node_modules/
 out/
 dist/
 coverage/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.pem
+*.key
+credentials*
+.forge-data/
+workspaces/
 *.log
 pnpm-debug.log*
 .codex-hook-logs/

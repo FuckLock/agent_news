@@ -62,6 +62,8 @@ function toView(row: LearningNoteRow): LearningNoteView {
     eventClusterId: row.eventClusterId,
     insightCardId: row.insightCardId,
     hypothesisId: row.hypothesisId,
+    opportunityCandidateId: row.opportunityCandidateId,
+    validationTaskId: row.validationTaskId,
     riskTips: parseArray(row.riskTipsJson),
     examples: parseArray(row.examplesJson),
     createdAt: row.createdAt,
@@ -100,8 +102,10 @@ export async function createLearningNote(input: {
   explanation?: string;
   hypothesisId?: string;
   insightCardId?: string;
+  opportunityCandidateId?: string;
   sourceType?: string;
   term: string;
+  validationTaskId?: string;
 }) {
   const explanation = explainTerm(input.term);
   const id = randomUUID();
@@ -114,6 +118,8 @@ export async function createLearningNote(input: {
     eventClusterId: input.eventClusterId,
     insightCardId: input.insightCardId,
     hypothesisId: input.hypothesisId,
+    opportunityCandidateId: input.opportunityCandidateId,
+    validationTaskId: input.validationTaskId,
     riskTipsJson: JSON.stringify(explanation.riskTips),
     examplesJson: JSON.stringify(explanation.examples),
   });

@@ -1,4 +1,5 @@
 import type { Cycle, Risk } from "@/lib/design-tokens";
+import type { OpportunityType, SensitiveSignal } from "@/lib/opportunity-types";
 
 export const cycleFilterValues = [
   "all",
@@ -49,6 +50,7 @@ export type CoverageGapSummary = {
   missingSources: string[];
   sourceDiversity: number;
   priceEvidenceMissing: boolean;
+  counterEvidenceMissing: boolean;
   reasons: string[];
 };
 
@@ -84,6 +86,12 @@ export type EventSummary = {
   regions: string[];
   itemCount: number;
   coverageGap: CoverageGapSummary;
+  opportunityCandidateId?: string | null;
+  opportunityPriorityScore?: number;
+  sensitiveSignals?: SensitiveSignal[];
+  opportunityTypes?: OpportunityType[];
+  valuePathSummary?: string | null;
+  nextValidationActions?: string[];
   reasons: string[];
   sources: EventSourceLink[];
 };

@@ -4,11 +4,21 @@ import {
   Home,
   Inbox,
   Library,
+  Radar,
   Settings,
+  SquareCheckBig,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-export type NavKey = "briefing" | "feed" | "hypotheses" | "notes" | "watchlist" | "settings";
+export type NavKey =
+  | "briefing"
+  | "feed"
+  | "hypotheses"
+  | "validationTasks"
+  | "notes"
+  | "watchlist"
+  | "scanTasks"
+  | "settings";
 
 type NavItem = {
   key: NavKey;
@@ -18,11 +28,13 @@ type NavItem = {
 };
 
 const navItems: NavItem[] = [
-  { key: "briefing", label: "今日简报", icon: Home, href: "/" },
-  { key: "feed", label: "信息流", icon: Inbox, href: "/feed" },
+  { key: "briefing", label: "今日机会", icon: Home, href: "/" },
+  { key: "feed", label: "机会流", icon: Inbox, href: "/opportunities" },
   { key: "hypotheses", label: "假设库", icon: Library, href: "/hypotheses" },
+  { key: "validationTasks", label: "验证任务", icon: SquareCheckBig, href: "/validation-tasks" },
   { key: "notes", label: "学习笔记", icon: GraduationCap, href: "/learning" },
   { key: "watchlist", label: "关注列表", icon: BarChart3, href: "/watchlist" },
+  { key: "scanTasks", label: "扫描任务", icon: Radar, href: "/scan-tasks" },
   { key: "settings", label: "数据源设置", icon: Settings, href: "/settings" },
 ];
 

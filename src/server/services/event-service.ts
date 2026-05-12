@@ -15,6 +15,7 @@ const evidenceLabel: Record<string, string> = {
   primary: "一手证据",
   data: "数据证据",
   price: "价格证据",
+  counter: "反证证据",
 };
 
 function sourceHealth(): Promise<SourceHealthSummary> {
@@ -75,6 +76,9 @@ function followUpQuestions(events: EventSummary[]) {
     }
     if (event.coverageGap.missingEvidence.includes("data")) {
       questions.push(`「${event.title}」需要补充哪些宏观、行业或公司数据来验证方向？`);
+    }
+    if (event.coverageGap.counterEvidenceMissing) {
+      questions.push(`「${event.title}」有哪些反向证据会推翻当前机会判断？`);
     }
   }
 

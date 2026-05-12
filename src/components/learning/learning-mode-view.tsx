@@ -150,6 +150,24 @@ export function LearningModeView({ initialNotes }: LearningModeViewProps) {
             <p className="border-t border-[var(--gar-border)] pt-4 text-xs text-[var(--gar-text-muted)]">
               来源：{selected.sourceType} · 保存于 {formatDate(selected.createdAt)}
             </p>
+            <div className="flex flex-wrap gap-2 text-xs font-semibold">
+              {selected.opportunityCandidateId ? (
+                <a className="text-[var(--gar-brand)]" href={`/opportunities?candidateId=${selected.opportunityCandidateId}`}>
+                  关联机会候选
+                </a>
+              ) : null}
+              {selected.insightCardId ? <span className="text-[var(--gar-text-muted)]">关联卡片</span> : null}
+              {selected.hypothesisId ? (
+                <a className="text-[var(--gar-brand)]" href={`/hypotheses/${selected.hypothesisId}`}>
+                  关联假设
+                </a>
+              ) : null}
+              {selected.validationTaskId ? (
+                <a className="text-[var(--gar-brand)]" href={`/validation-tasks?taskId=${selected.validationTaskId}`}>
+                  关联验证任务
+                </a>
+              ) : null}
+            </div>
           </div>
         ) : (
           <div className="flex min-h-80 flex-col items-center justify-center gap-3 text-center">

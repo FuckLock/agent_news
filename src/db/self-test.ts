@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { getSqliteClient } from "@/db/client";
 import { migrate } from "@/db/migrate";
-import { sources } from "@/db/schema";
+import { embeddingVectors, opportunityCandidates, scanTasks, sources, validationTasks } from "@/db/schema";
 import {
   getSourceCredential,
   upsertSource,
@@ -56,12 +56,41 @@ export async function runDatabaseSelfTest() {
   }
 
   const deletedSource = await dbSourceExists(source.id);
+  const opportunityTablesReady = [
+    "scan_tasks",
+    "opportunity_candidates",
+    "validation_tasks",
+    "embedding_vectors",
+  ].every((tableName) => tableExists(tableName));
+
+  if (!opportunityTablesReady) {
+    throw new Error("v1.5.1 opportunity tables were not migrated.");
+  }
+  await assertOpportunityTablesQueryable();
+
   return {
     databaseReady: true,
     encryptedCredentialRoundTrip: true,
+    opportunityTablesReady,
     plaintextNotPersisted: leakedRows.count === 0,
     cleanupComplete: !deletedSource,
   };
+}
+
+async function assertOpportunityTablesQueryable() {
+  await Promise.all([
+    db.select().from(scanTasks).limit(1),
+    db.select().from(opportunityCandidates).limit(1),
+    db.select().from(validationTasks).limit(1),
+    db.select().from(embeddingVectors).limit(1),
+  ]);
+}
+
+function tableExists(tableName: string) {
+  const row = getSqliteClient()
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
+    .get(tableName);
+  return Boolean(row);
 }
 
 async function dbSourceExists(sourceId: string) {

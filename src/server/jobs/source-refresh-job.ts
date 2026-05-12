@@ -1,6 +1,8 @@
 import { listSourceSettings } from "@/server/repositories/source-settings-repository";
 import { runRefreshJob } from "@/server/jobs/job-runner";
 import { runRefreshHypothesesJob } from "@/server/jobs/refresh-hypotheses-job";
+import { mergeJobRunMetadata } from "@/server/repositories/job-repository";
+import { generateOpportunityCandidates } from "@/server/services/opportunity-service";
 import type { SourceSettings } from "@/lib/source-types";
 
 function lastAttemptAt(source: SourceSettings) {
@@ -49,13 +51,44 @@ export async function getRefreshableSources(input?: {
   });
 }
 
+async function runOpportunityGeneration(jobId: string) {
+  try {
+    const generation = await generateOpportunityCandidates();
+    await mergeJobRunMetadata(jobId, {
+      opportunityGeneration: {
+        status: "success",
+        ...generation,
+      },
+    });
+    return generation;
+  } catch (error: unknown) {
+    const failureReason = error instanceof Error ? error.message : "机会候选生成失败。";
+    const generation = {
+      scannedClusters: 0,
+      candidatesCreated: 0,
+      candidatesUpdated: 0,
+      failures: [{ eventClusterId: "job", reason: failureReason }],
+    };
+    await mergeJobRunMetadata(jobId, {
+      opportunityGeneration: {
+        status: "failed",
+        failureReason,
+      },
+    });
+    return generation;
+  }
+}
+
 export async function runManualSourceRefresh(sourceIds?: string[]) {
   const sources = await getRefreshableSources({ sourceIds });
   const result = await runRefreshJob({ trigger: "manual_refresh", sources });
+  const opportunityGeneration = result.itemsWritten > 0
+    ? await runOpportunityGeneration(result.jobId)
+    : undefined;
   if (result.itemsWritten > 0) {
     await runRefreshHypothesesJob();
   }
-  return result;
+  return { ...result, opportunityGeneration };
 }
 
 export async function runScheduledSourceRefresh() {
@@ -66,8 +99,11 @@ export async function runScheduledSourceRefresh() {
   }
 
   const result = await runRefreshJob({ trigger: "scheduled_refresh", sources });
+  const opportunityGeneration = result.itemsWritten > 0
+    ? await runOpportunityGeneration(result.jobId)
+    : undefined;
   if (result.itemsWritten > 0) {
     await runRefreshHypothesesJob();
   }
-  return result;
+  return { ...result, opportunityGeneration };
 }

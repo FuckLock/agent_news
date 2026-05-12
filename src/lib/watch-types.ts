@@ -18,6 +18,11 @@ export type WatchTargetView = {
   reason?: string | null;
   keywords: string[];
   matchCount: number;
+  recentMatches: Array<{
+    id: string;
+    priorityScore: number;
+    title: string;
+  }>;
   createdAt: string;
   updatedAt: string;
 };

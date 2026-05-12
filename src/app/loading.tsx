@@ -26,7 +26,15 @@ export default function Loading() {
           <WorkbenchTopbar />
           <section className="flex flex-1 flex-col gap-5 p-4 lg:flex-row lg:p-6">
             <div className="flex min-w-0 flex-1 flex-col gap-4">
-              <div className="h-28 animate-pulse rounded-[8px] border border-[var(--gar-border)] bg-[var(--gar-surface)]" />
+              <div className="rounded-[8px] border border-[var(--gar-border)] bg-[var(--gar-surface)] p-5">
+                <p className="text-lg font-semibold">正在抓取最新消息</p>
+                <p className="mt-2 text-[13px] leading-5 text-[var(--gar-text-secondary)]">
+                  读取新闻、公告、市场价格与视频元数据，随后进入敏感信号识别和机会评分。
+                </p>
+                <div className="mt-32 h-2 overflow-hidden rounded-full bg-[var(--gar-surface-alt)]">
+                  <div className="h-full w-2/3 animate-pulse rounded-full bg-[var(--gar-brand)]" />
+                </div>
+              </div>
               <SkeletonRow highlighted />
               <SkeletonRow />
               <SkeletonRow />

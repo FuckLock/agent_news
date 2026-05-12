@@ -1,6 +1,12 @@
 import { desc } from "drizzle-orm";
 import { db } from "@/db/client";
-import { evidence, eventClusterItems, eventClusters, rawItems } from "@/db/schema";
+import {
+  evidence,
+  eventClusterItems,
+  eventClusters,
+  opportunityCandidates,
+  rawItems,
+} from "@/db/schema";
 import {
   assetClassValues,
   cycleFilterValues,
@@ -14,11 +20,18 @@ import {
   type EventSourceLink,
   type EventSummary,
 } from "@/lib/event-types";
+import {
+  opportunityTypeValues,
+  sensitiveSignalValues,
+  type OpportunityType,
+  type SensitiveSignal,
+} from "@/lib/opportunity-types";
 import type { Cycle, Risk } from "@/lib/design-tokens";
 
 type ClusterRow = typeof eventClusters.$inferSelect;
 type RawItemRow = typeof rawItems.$inferSelect;
 type EvidenceRow = typeof evidence.$inferSelect;
+type OpportunityCandidateRow = typeof opportunityCandidates.$inferSelect;
 
 const fallbackCoverageGap: CoverageGapSummary = {
   presentEvidence: [],
@@ -27,6 +40,7 @@ const fallbackCoverageGap: CoverageGapSummary = {
   missingSources: [],
   sourceDiversity: 0,
   priceEvidenceMissing: false,
+  counterEvidenceMissing: true,
   reasons: [],
 };
 
@@ -59,10 +73,64 @@ function parseCoverageGap(value: string): CoverageGapSummary {
       missingSources: parseStringArray(gap.missingSources),
       sourceDiversity: typeof gap.sourceDiversity === "number" ? gap.sourceDiversity : 0,
       priceEvidenceMissing: Boolean(gap.priceEvidenceMissing),
+      counterEvidenceMissing: gap.counterEvidenceMissing !== false,
       reasons: parseStringArray(gap.reasons),
     };
   } catch {
     return fallbackCoverageGap;
+  }
+}
+
+function parseCandidateStrings(value: string) {
+  try {
+    return parseStringArray(JSON.parse(value) as unknown);
+  } catch {
+    return [];
+  }
+}
+
+function parseCandidateSignals(value: string): SensitiveSignal[] {
+  const allowed = new Set<string>(sensitiveSignalValues);
+  return parseCandidateStrings(value).filter((item): item is SensitiveSignal => allowed.has(item));
+}
+
+function parseCandidateTypes(value: string): OpportunityType[] {
+  const allowed = new Set<string>(opportunityTypeValues);
+  return parseCandidateStrings(value).filter((item): item is OpportunityType => allowed.has(item));
+}
+
+function parseValuePathSummary(value: string) {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return undefined;
+    }
+
+    const path = parsed as Record<string, unknown>;
+    return typeof path.transmission === "string" ? path.transmission : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function parseValidationActionLabels(value: string) {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    return parsed
+      .map((item) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+          return undefined;
+        }
+        const action = item as Record<string, unknown>;
+        return typeof action.queryAction === "string" ? action.queryAction : undefined;
+      })
+      .filter((item): item is string => Boolean(item));
+  } catch {
+    return [];
   }
 }
 
@@ -195,16 +263,18 @@ function normalizeFilters(filters: EventFilters): Required<EventFilters> {
 
 export async function listEventSummaries(filters: EventFilters = {}): Promise<EventSummary[]> {
   const normalized = normalizeFilters(filters);
-  const [clusters, links, items, evidences] = await Promise.all([
+  const [clusters, links, items, evidences, candidates] = await Promise.all([
     db.select().from(eventClusters).orderBy(desc(eventClusters.priorityScore)).limit(300),
     db.select().from(eventClusterItems),
     db.select().from(rawItems),
     db.select().from(evidence),
+    db.select().from(opportunityCandidates).orderBy(desc(opportunityCandidates.priorityScore)),
   ]);
 
   const itemsById = new Map(items.map((item) => [item.id, item]));
   const linksByCluster = new Map<string, RawItemRow[]>();
   const evidenceByCluster = new Map<string, EvidenceRow[]>();
+  const candidateByCluster = new Map<string, OpportunityCandidateRow>();
 
   for (const link of links) {
     const item = itemsById.get(link.rawItemId);
@@ -227,6 +297,13 @@ export async function listEventSummaries(filters: EventFilters = {}): Promise<Ev
     evidenceByCluster.set(entry.eventClusterId, existing);
   }
 
+  for (const candidate of candidates) {
+    if (!candidate.eventClusterId || candidate.status === "ignored" || candidateByCluster.has(candidate.eventClusterId)) {
+      continue;
+    }
+    candidateByCluster.set(candidate.eventClusterId, candidate);
+  }
+
   return clusters
     .map((cluster) => {
       const linkedItems = linksByCluster.get(cluster.id) ?? [];
@@ -246,6 +323,7 @@ export async function listEventSummaries(filters: EventFilters = {}): Promise<Ev
         linkedItems.map((item) => `${item.title} ${item.summary ?? ""} ${item.sourceType}`).join(" "),
       ].join(" ");
       const coverageGap = parseCoverageGap(cluster.coverageGapJson);
+      const candidate = candidateByCluster.get(cluster.id);
 
       return {
         id: cluster.id,
@@ -268,6 +346,12 @@ export async function listEventSummaries(filters: EventFilters = {}): Promise<Ev
         regions: unique(linkedItems.map((item) => item.region)),
         itemCount: linkedItems.length,
         coverageGap,
+        opportunityCandidateId: candidate?.id ?? null,
+        opportunityPriorityScore: candidate?.priorityScore,
+        sensitiveSignals: candidate ? parseCandidateSignals(candidate.sensitiveSignalsJson) : undefined,
+        opportunityTypes: candidate ? parseCandidateTypes(candidate.opportunityTypesJson) : undefined,
+        valuePathSummary: candidate ? parseValuePathSummary(candidate.valuePathJson) : undefined,
+        nextValidationActions: candidate ? parseValidationActionLabels(candidate.nextValidationActionsJson) : undefined,
         reasons: coverageGap.reasons,
         sources: sourceLinks,
       } satisfies EventSummary;

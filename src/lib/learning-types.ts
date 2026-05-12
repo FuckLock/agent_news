@@ -7,6 +7,8 @@ export type LearningNoteView = {
   eventClusterId?: string | null;
   insightCardId?: string | null;
   hypothesisId?: string | null;
+  opportunityCandidateId?: string | null;
+  validationTaskId?: string | null;
   riskTips: string[];
   examples: string[];
   createdAt: string;

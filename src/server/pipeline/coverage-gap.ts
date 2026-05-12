@@ -12,6 +12,7 @@ export type CoverageGap = {
   missingSources: string[];
   sourceDiversity: number;
   priceEvidenceMissing: boolean;
+  counterEvidenceMissing: boolean;
 };
 
 export function calculateCoverageGap(items: NormalizedRawItem[]): CoverageGap {
@@ -31,6 +32,7 @@ export function calculateCoverageGap(items: NormalizedRawItem[]): CoverageGap {
     missingSources,
     sourceDiversity: coveredSources.length,
     priceEvidenceMissing: missingEvidence.includes("price"),
+    counterEvidenceMissing: !presentEvidence.includes("counter"),
   };
 }
 

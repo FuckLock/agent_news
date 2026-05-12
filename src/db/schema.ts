@@ -20,9 +20,7 @@ export const sources = sqliteTable(
     name: text("name").notNull(),
     enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
     status: text("status").notNull().default("unconfigured"),
-    refreshFrequencyMinutes: integer("refresh_frequency_minutes")
-      .notNull()
-      .default(360),
+    refreshFrequencyMinutes: integer("refresh_frequency_minutes").notNull().default(360),
     keywordsJson: text("keywords_json").notNull().default("[]"),
     regionsJson: text("regions_json").notNull().default("[]"),
     languagesJson: text("languages_json").notNull().default("[]"),
@@ -67,9 +65,7 @@ export const sourceBudgets = sqliteTable("source_budgets", {
     .references(() => sources.id, { onDelete: "cascade" }),
   dailyLimit: integer("daily_limit").notNull().default(0),
   remainingToday: integer("remaining_today").notNull().default(0),
-  minimumRefreshIntervalMinutes: integer("minimum_refresh_interval_minutes")
-    .notNull()
-    .default(60),
+  minimumRefreshIntervalMinutes: integer("minimum_refresh_interval_minutes").notNull().default(60),
   resetAt: text("reset_at"),
   ...timestamps,
 });
@@ -204,12 +200,9 @@ export const eventClusterItems = sqliteTable("event_cluster_items", {
 
 export const insightCards = sqliteTable("insight_cards", {
   id: id(),
-  eventClusterId: text("event_cluster_id").references(() => eventClusters.id, {
-    onDelete: "set null",
-  }),
-  manualRawItemId: text("manual_raw_item_id").references(() => rawItems.id, {
-    onDelete: "set null",
-  }),
+  opportunityCandidateId: text("opportunity_candidate_id"),
+  eventClusterId: text("event_cluster_id").references(() => eventClusters.id, { onDelete: "set null" }),
+  manualRawItemId: text("manual_raw_item_id").references(() => rawItems.id, { onDelete: "set null" }),
   summaryZh: text("summary_zh").notNull().default(""),
   cycle: text("cycle").notNull().default("now"),
   cycleRationale: text("cycle_rationale").notNull().default(""),
@@ -223,6 +216,12 @@ export const insightCards = sqliteTable("insight_cards", {
   confidence: text("confidence").notNull().default("medium"),
   researchQuestionsJson: text("research_questions_json").notNull().default("[]"),
   sourceLinksJson: text("source_links_json").notNull().default("[]"),
+  title: text("title"), sensitiveSignalsJson: text("sensitive_signals_json").notNull().default("[]"),
+  opportunityTypesJson: text("opportunity_types_json").notNull().default("[]"), impactObjectsJson: text("impact_objects_json").notNull().default("[]"),
+  valuePathJson: text("value_path_json").notNull().default("{}"), scoreBreakdownJson: text("score_breakdown_json").notNull().default("{}"),
+  sourceTraceJson: text("source_trace_json").notNull().default("[]"), evidenceMatrixJson: text("evidence_matrix_json").notNull().default("[]"),
+  nextValidationActionsJson: text("next_validation_actions_json").notNull().default("[]"), counterEvidenceJson: text("counter_evidence_json").notNull().default("[]"),
+  validationTaskDraftsJson: text("validation_task_drafts_json").notNull().default("[]"),
   ...timestamps,
 });
 
@@ -288,6 +287,8 @@ export const learningNotes = sqliteTable("learning_notes", {
   eventClusterId: text("event_cluster_id").references(() => eventClusters.id, { onDelete: "set null" }),
   insightCardId: text("insight_card_id").references(() => insightCards.id, { onDelete: "set null" }),
   hypothesisId: text("hypothesis_id").references(() => hypotheses.id, { onDelete: "set null" }),
+  opportunityCandidateId: text("opportunity_candidate_id"),
+  validationTaskId: text("validation_task_id"),
   riskTipsJson: text("risk_tips_json").notNull().default("[]"),
   examplesJson: text("examples_json").notNull().default("[]"), ...timestamps,
 });
@@ -297,3 +298,5 @@ export const exportJobs = sqliteTable("export_jobs", {
   itemCount: integer("item_count").notNull().default(0), safe: integer("safe", { mode: "boolean" }).notNull().default(true),
   issuesJson: text("issues_json").notNull().default("[]"), ...timestamps,
 });
+
+export * from "@/db/opportunity-schema";

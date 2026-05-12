@@ -6,7 +6,14 @@ import type { EvidenceTimelineItem, HypothesisView } from "@/lib/hypothesis-type
 import type { EventSummary, EventSourceLink } from "@/lib/event-types";
 import { listHypotheses } from "@/server/repositories/hypothesis-repository";
 import { listEventSummaries } from "@/server/repositories/event-query-repository";
-import { createNewEvidenceNotification } from "@/server/services/notification-service";
+import {
+  createNewEvidenceNotification,
+  createValidationTaskEvidenceNotification,
+} from "@/server/services/notification-service";
+import {
+  listValidationTasks,
+  updateValidationTask,
+} from "@/server/repositories/validation-task-repository";
 
 const stopTerms = new Set([
   "可能",
@@ -62,6 +69,10 @@ function matchesHypothesis(hypothesis: HypothesisView, event: EventSummary) {
   return hypothesisTerms(hypothesis).some((term) => text.includes(term));
 }
 
+function canAttachEvidence(status: string) {
+  return status === "pending" || status === "inProgress";
+}
+
 async function ensureTimelineEvidence(input: {
   event: EventSummary;
   hypothesis: HypothesisView;
@@ -97,6 +108,39 @@ async function ensureTimelineEvidence(input: {
   return true;
 }
 
+async function updateValidationTasksForEvidence(input: {
+  event: EventSummary;
+  evidenceTypes: string[];
+  hypothesis: HypothesisView;
+}) {
+  const tasks = await listValidationTasks({ hypothesisId: input.hypothesis.id });
+  const resultEvidence = input.event.sources.slice(0, 3).map((source) => (
+    source.url ? `${source.title} ${source.url}` : source.title
+  ));
+  let updated = 0;
+
+  for (const task of tasks) {
+    if (!canAttachEvidence(task.status) || !input.evidenceTypes.includes(task.evidenceType)) {
+      continue;
+    }
+
+    await updateValidationTask({
+      id: task.id,
+      resultEvidence,
+      resultSummary: `发现关联新证据：${input.event.title}`,
+      status: "evidenceAdded",
+    });
+    await createValidationTaskEvidenceNotification({
+      eventTitle: input.event.title,
+      hypothesisId: input.hypothesis.id,
+      taskTitle: task.title,
+    });
+    updated += 1;
+  }
+
+  return updated;
+}
+
 export async function refreshHypothesisTracking() {
   const [hypotheses, events] = await Promise.all([
     listHypotheses(),
@@ -104,6 +148,7 @@ export async function refreshHypothesisTracking() {
   ]);
   let matchedEvents = 0;
   let evidenceWritten = 0;
+  let tasksUpdated = 0;
 
   for (const hypothesis of hypotheses) {
     if (hypothesis.status === "archived") {
@@ -137,11 +182,16 @@ export async function refreshHypothesisTracking() {
           hypothesisId: hypothesis.id,
           hypothesisThesis: hypothesis.thesis,
         });
+        tasksUpdated += await updateValidationTasksForEvidence({
+          event,
+          evidenceTypes: sources.map((source) => source ? evidenceTypeFor(source) : "news"),
+          hypothesis,
+        });
       }
     }
   }
 
-  return { evidenceWritten, matchedEvents };
+  return { evidenceWritten, matchedEvents, tasksUpdated };
 }
 
 export async function listHypothesisEvidenceTimeline(hypothesisId: string) {

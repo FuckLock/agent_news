@@ -26,6 +26,19 @@ export async function createNewEvidenceNotification(input: {
   });
 }
 
+export async function createValidationTaskEvidenceNotification(input: {
+  eventTitle: string;
+  hypothesisId: string;
+  taskTitle: string;
+}) {
+  return createNotificationOnce({
+    body: `验证任务「${input.taskTitle}」出现可补充的新证据，请判断假设是增强、削弱还是无结论。`,
+    hypothesisId: input.hypothesisId,
+    notificationType: "validation_task_evidence",
+    title: `验证任务有新证据：${input.eventTitle}`,
+  });
+}
+
 export async function refreshDueReviewNotifications(now = new Date()) {
   const hypotheses = await listHypotheses();
   let created = 0;

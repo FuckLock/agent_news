@@ -1,10 +1,12 @@
-import { InformationFeed } from "@/components/workbench/information-feed";
 import { InsightPanel } from "@/components/workbench/insight-panel";
+import { InsightPreview } from "@/components/workbench/insight-preview";
 import { ManualLinkEntry } from "@/components/workbench/manual-link-entry";
+import { TodayOpportunitiesPanel } from "@/components/workbench/today-opportunities-panel";
 import { WorkbenchSidebar } from "@/components/workbench/sidebar";
 import { WorkbenchTopbar } from "@/components/workbench/topbar";
 import { getTodayBriefing } from "@/server/services/event-service";
 import { getCachedInsightCard } from "@/server/services/insight-card-service";
+import { getTodayOpportunities } from "@/server/services/opportunity-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,15 +18,21 @@ function first(value: string | string[] | undefined) {
 }
 
 export default async function HomePage({ searchParams }: { searchParams?: SearchParams }) {
-  const briefing = await getTodayBriefing();
   const params = searchParams ? await searchParams : {};
   const manualRawItemId = first(params.manualRawItemId);
-  const selectedEventId = manualRawItemId ? undefined : first(params.eventClusterId) ?? briefing.topEvents[0]?.id;
-  const selectedEvent = briefing.topEvents.find((event) => event.id === selectedEventId) ?? briefing.topEvents[0];
+  const showCard = first(params.showCard) === "1" || Boolean(manualRawItemId);
+  const [opportunities, briefing] = await Promise.all([
+    getTodayOpportunities({ limit: 12 }),
+    getTodayBriefing(),
+  ]);
+  const selectedCandidateId = first(params.candidateId) ?? opportunities.candidates[0]?.id;
+  const selectedCandidate = opportunities.candidates.find(
+    (candidate) => candidate.id === selectedCandidateId,
+  ) ?? opportunities.candidates[0];
   const insight = manualRawItemId
     ? await getCachedInsightCard({ manualRawItemId })
-    : selectedEvent
-      ? await getCachedInsightCard({ eventClusterId: selectedEvent.id })
+    : showCard && selectedCandidate
+      ? await getCachedInsightCard({ opportunityCandidateId: selectedCandidate.id })
       : { aiConfigured: false, card: undefined };
   const coverageGapText = briefing.coverageGaps.length > 0
     ? `覆盖缺口：${briefing.coverageGaps.join("、")}`
@@ -42,24 +50,22 @@ export default async function HomePage({ searchParams }: { searchParams?: Search
           <WorkbenchTopbar />
           <section className="flex flex-1 flex-col gap-5 p-4 lg:flex-row lg:p-6">
             <div className="flex min-w-0 flex-1 flex-col gap-5">
-              <ManualLinkEntry />
-              <InformationFeed
-                emptyActionHref="/settings"
-                emptyActionLabel="检查数据源"
-                emptyDescription="今日还没有可用事件。刷新采集或添加手动链接后，系统会自动聚类并生成简报。"
-                emptyTitle="今日简报暂无事件"
-                events={briefing.topEvents}
-                eventHref={(event) => `/?eventClusterId=${encodeURIComponent(event.id)}`}
-                selectedEventId={manualRawItemId ? undefined : selectedEvent?.id}
-                title="今日重点事件"
+              <TodayOpportunitiesPanel
+                selectedCandidateId={selectedCandidate?.id}
+                summary={opportunities}
               />
+              <ManualLinkEntry />
             </div>
-            <InsightPanel
-              aiConfigured={insight.aiConfigured}
-              initialCard={insight.card}
-              manualRawItemId={manualRawItemId}
-              selectedEvent={manualRawItemId ? undefined : selectedEvent}
-            />
+            {showCard ? (
+              <InsightPanel
+                aiConfigured={insight.aiConfigured}
+                initialCard={insight.card}
+                manualRawItemId={manualRawItemId}
+                selectedCandidate={manualRawItemId ? undefined : selectedCandidate}
+              />
+            ) : (
+              <InsightPreview candidate={selectedCandidate} />
+            )}
           </section>
         </main>
       </div>

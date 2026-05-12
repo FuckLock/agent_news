@@ -11,11 +11,11 @@ export const dynamic = "force-dynamic";
 
 function errorResponse(error: unknown) {
   if (error instanceof ZodError) {
-    return NextResponse.json({ error: "信息差卡片参数无效。", issues: error.issues }, { status: 400 });
+    return NextResponse.json({ error: "机会解读卡片参数无效。", issues: error.issues }, { status: 400 });
   }
 
   return NextResponse.json(
-    { error: error instanceof Error ? error.message : "信息差卡片处理失败。" },
+    { error: error instanceof Error ? error.message : "机会解读卡片处理失败。" },
     { status: 500 },
   );
 }
@@ -24,6 +24,7 @@ function paramsToPayload(searchParams: URLSearchParams) {
   return {
     eventClusterId: searchParams.get("eventClusterId") ?? undefined,
     manualRawItemId: searchParams.get("manualRawItemId") ?? undefined,
+    opportunityCandidateId: searchParams.get("opportunityCandidateId") ?? undefined,
   };
 }
 

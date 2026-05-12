@@ -39,6 +39,7 @@ function toView(row: WatchTargetRow): WatchTargetView {
     reason: row.reason,
     keywords: parseKeywords(row.defaultFiltersJson),
     matchCount: 0,
+    recentMatches: [],
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

@@ -1,4 +1,6 @@
 import { getDatabasePath, getSqliteClient } from "@/db/client";
+import { migrateOpportunitySchema } from "@/db/migrations/v151-opportunity-schema";
+import { ensureReferenceData } from "@/db/reference-data";
 
 const INITIAL_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS app_settings (
@@ -287,6 +289,8 @@ export function migrate() {
   ensureColumn("insight_cards", "evidence_gap_json", "ALTER TABLE insight_cards ADD COLUMN evidence_gap_json TEXT NOT NULL DEFAULT '{}'");
   ensureColumn("insight_cards", "generation_status", "ALTER TABLE insight_cards ADD COLUMN generation_status TEXT NOT NULL DEFAULT 'generated'");
   ensureColumn("insight_cards", "model", "ALTER TABLE insight_cards ADD COLUMN model TEXT");
+  migrateOpportunitySchema();
+  ensureReferenceData(sqlite);
   return getDatabasePath();
 }
 

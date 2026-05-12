@@ -67,13 +67,21 @@ export function WatchlistView({ initialTargets }: WatchlistViewProps) {
         headers: { "Content-Type": "application/json" },
         method: form.id ? "PATCH" : "POST",
       });
-      const payload = await response.json() as { error?: string; rescoredEvents?: number; targets?: WatchTargetView[] };
+      const payload = await response.json() as {
+        error?: string;
+        opportunityGeneration?: { candidatesCreated: number; candidatesUpdated: number };
+        rescoredEvents?: number;
+        targets?: WatchTargetView[];
+      };
       if (!response.ok || !payload.targets) {
         throw new Error(payload.error ?? "关注对象保存失败。");
       }
       setTargets(payload.targets);
       setForm(emptyForm);
-      setMessage(`已更新关注列表，并重算 ${payload.rescoredEvents ?? 0} 个事件评分。`);
+      const generated = payload.opportunityGeneration;
+      setMessage(
+        `已更新关注列表，重算 ${payload.rescoredEvents ?? 0} 个事件评分；机会候选新增 ${generated?.candidatesCreated ?? 0}、更新 ${generated?.candidatesUpdated ?? 0}。`,
+      );
     } catch (error: unknown) {
       setMessage(error instanceof Error ? error.message : "关注对象保存失败。");
     } finally {
@@ -90,11 +98,17 @@ export function WatchlistView({ initialTargets }: WatchlistViewProps) {
         headers: { "Content-Type": "application/json" },
         method: "DELETE",
       });
-      const payload = await response.json() as { error?: string; targets?: WatchTargetView[] };
+      const payload = await response.json() as {
+        error?: string;
+        opportunityGeneration?: { candidatesCreated: number; candidatesUpdated: number };
+        targets?: WatchTargetView[];
+      };
       if (!response.ok || !payload.targets) {
         throw new Error(payload.error ?? "关注对象删除失败。");
       }
       setTargets(payload.targets);
+      const generated = payload.opportunityGeneration;
+      setMessage(`已删除关注对象；机会候选新增 ${generated?.candidatesCreated ?? 0}、更新 ${generated?.candidatesUpdated ?? 0}。`);
     } catch (error: unknown) {
       setMessage(error instanceof Error ? error.message : "关注对象删除失败。");
     } finally {
@@ -162,6 +176,22 @@ export function WatchlistView({ initialTargets }: WatchlistViewProps) {
                   </p>
                   {target.keywords.length > 0 ? (
                     <p className="mt-2 text-xs text-[var(--gar-text-muted)]">关键词：{target.keywords.join("、")}</p>
+                  ) : null}
+                  <p className="mt-2 text-xs text-[var(--gar-text-muted)]">
+                    默认过滤：{target.keywords.length > 0 ? target.keywords.join(" / ") : watchTargetTypeLabel[target.targetType]}
+                  </p>
+                  {target.recentMatches.length > 0 ? (
+                    <div className="mt-3 grid gap-1">
+                      {target.recentMatches.map((match) => (
+                        <a
+                          className="truncate text-xs font-semibold text-[var(--gar-brand)]"
+                          href={`/?eventId=${encodeURIComponent(match.id)}`}
+                          key={match.id}
+                        >
+                          最近匹配 · {match.priorityScore} · {match.title}
+                        </a>
+                      ))}
+                    </div>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 gap-2">

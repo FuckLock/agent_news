@@ -7,6 +7,7 @@ import {
 import { runRefreshHypothesesJob } from "@/server/jobs/refresh-hypotheses-job";
 import { processRawItems } from "@/server/pipeline/cluster-events";
 import { insertRawItems } from "@/server/repositories/raw-item-repository";
+import { generateOpportunityCandidates } from "@/server/services/opportunity-service";
 import { logSourceRun } from "@/server/repositories/source-repository";
 import {
   listSourceSettings,
@@ -41,6 +42,22 @@ function identifyLink(url: URL): Pick<CollectedRawItem, "sourceType" | "mediaTyp
 function titleFromUrl(url: URL) {
   const path = decodeURIComponent(url.pathname).split("/").filter(Boolean).at(-1);
   return path ? `${url.hostname} / ${path}` : url.hostname;
+}
+
+async function runOpportunityGeneration() {
+  try {
+    return await generateOpportunityCandidates();
+  } catch (error: unknown) {
+    return {
+      scannedClusters: 0,
+      candidatesCreated: 0,
+      candidatesUpdated: 0,
+      failures: [{
+        eventClusterId: "manual_link",
+        reason: error instanceof Error ? error.message : "机会候选生成失败。",
+      }],
+    };
+  }
 }
 
 export async function saveManualLink(input: ManualLinkInput) {
@@ -86,6 +103,9 @@ export async function saveManualLink(input: ManualLinkInput) {
   });
 
   await processRawItems();
+  const opportunityGeneration = itemsWritten > 0
+    ? await runOpportunityGeneration()
+    : undefined;
   if (itemsWritten > 0) {
     await runRefreshHypothesesJob();
   }
@@ -95,8 +115,8 @@ export async function saveManualLink(input: ManualLinkInput) {
     status: "success",
     itemsFound: 1,
     itemsWritten,
-    metadata: { manualLink: parsedUrl.href },
+    metadata: { manualLink: parsedUrl.href, opportunityGeneration },
   });
 
-  return { jobId, item, itemsWritten, rawItemId };
+  return { jobId, item, itemsWritten, rawItemId, opportunityGeneration };
 }

@@ -36,6 +36,7 @@ export function CardLearningActions({ card, selectedEvent }: CardLearningActions
           eventClusterId: card.eventClusterId ?? selectedEvent?.id,
           explanation: card.summaryZh,
           insightCardId: card.id,
+          opportunityCandidateId: card.opportunityCandidateId,
           sourceType: "insight_card",
           term,
         }),
@@ -68,6 +69,7 @@ export function CardLearningActions({ card, selectedEvent }: CardLearningActions
       <TermExplainer
         eventClusterId={card.eventClusterId ?? selectedEvent?.id}
         insightCardId={card.id}
+        opportunityCandidateId={card.opportunityCandidateId}
         sourceType="insight_card"
         terms={terms}
       />

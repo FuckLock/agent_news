@@ -8,16 +8,20 @@ type TermExplainerProps = {
   eventClusterId?: string | null;
   hypothesisId?: string | null;
   insightCardId?: string | null;
+  opportunityCandidateId?: string | null;
   sourceType: string;
   terms: string[];
+  validationTaskId?: string | null;
 };
 
 export function TermExplainer({
   eventClusterId,
   hypothesisId,
   insightCardId,
+  opportunityCandidateId,
   sourceType,
   terms,
+  validationTaskId,
 }: TermExplainerProps) {
   const [activeTerm, setActiveTerm] = useState<string>();
   const [explanation, setExplanation] = useState<TermExplanation>();
@@ -59,8 +63,10 @@ export function TermExplainer({
           eventClusterId,
           hypothesisId,
           insightCardId,
+          opportunityCandidateId,
           sourceType,
           term: activeTerm,
+          validationTaskId,
         }),
         headers: { "Content-Type": "application/json" },
         method: "POST",

@@ -22,6 +22,10 @@ export function ManualLinkEntry() {
       });
       const payload = await response.json() as {
         itemsWritten?: number;
+        opportunityGeneration?: {
+          candidatesCreated: number;
+          candidatesUpdated: number;
+        };
         rawItemId?: string;
         error?: string;
       };
@@ -33,7 +37,9 @@ export function ManualLinkEntry() {
       setUrl("");
       setSummary("");
       setLastRawItemId(payload.rawItemId);
-      setMessage(`已保存 ${payload.itemsWritten ?? 1} 条手动线索。`);
+      setMessage(
+        `已保存 ${payload.itemsWritten ?? 1} 条手动线索；机会候选新增 ${payload.opportunityGeneration?.candidatesCreated ?? 0}、更新 ${payload.opportunityGeneration?.candidatesUpdated ?? 0}。`,
+      );
     } catch (error: unknown) {
       setMessage(error instanceof Error ? error.message : "保存失败。");
     } finally {
@@ -85,12 +91,20 @@ export function ManualLinkEntry() {
         <p className="mt-2 text-xs font-semibold text-[var(--gar-text-secondary)]">{message}</p>
       ) : null}
       {lastRawItemId ? (
-        <a
-          className="mt-3 inline-flex h-9 items-center rounded-[6px] border border-[var(--gar-border)] bg-white px-3 text-xs font-semibold"
-          href={`/?manualRawItemId=${encodeURIComponent(lastRawItemId)}`}
-        >
-          生成这条线索的卡片
-        </a>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a
+            className="inline-flex h-9 items-center rounded-[6px] border border-[var(--gar-border)] bg-white px-3 text-xs font-semibold"
+            href={`/?manualRawItemId=${encodeURIComponent(lastRawItemId)}`}
+          >
+            生成这条线索的卡片
+          </a>
+          <a
+            className="inline-flex h-9 items-center rounded-[6px] border border-[var(--gar-border)] bg-white px-3 text-xs font-semibold"
+            href="/opportunities?gap=1"
+          >
+            查看机会候选
+          </a>
+        </div>
       ) : null}
     </section>
   );

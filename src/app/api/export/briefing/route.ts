@@ -3,6 +3,8 @@ import { migrate } from "@/db/migrate";
 import { briefingToCsv } from "@/server/services/export-csv-service";
 import { briefingToMarkdown } from "@/server/services/export-markdown-service";
 import { getTodayBriefing } from "@/server/services/event-service";
+import { getTodayOpportunities } from "@/server/services/opportunity-service";
+import { getValidationTasks } from "@/server/services/validation-task-service";
 import {
   auditExportText,
   downloadHeaders,
@@ -23,14 +25,20 @@ export async function GET(request: Request) {
   try {
     migrate();
     const { date, format } = formatParam(request);
-    const briefing = await getTodayBriefing();
-    const raw = format === "csv" ? briefingToCsv(briefing) : briefingToMarkdown(briefing, date);
+    const [briefing, opportunities, validationTasks] = await Promise.all([
+      getTodayBriefing(),
+      getTodayOpportunities({ limit: 50 }),
+      getValidationTasks(),
+    ]);
+    const raw = format === "csv"
+      ? briefingToCsv(briefing, opportunities, validationTasks)
+      : briefingToMarkdown(briefing, date, opportunities, validationTasks);
     const audit = auditExportText(raw);
     await recordExportJob({
       audit,
       exportType: "briefing",
       format,
-      itemCount: briefing.topEvents.length,
+      itemCount: briefing.topEvents.length + opportunities.candidates.length + validationTasks.length,
     });
 
     return new NextResponse(audit.redactedText, {

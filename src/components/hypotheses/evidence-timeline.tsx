@@ -7,7 +7,9 @@ type EvidenceTimelineProps = {
 };
 
 const evidenceLabel: Record<string, string> = {
+  counterEvidence: "反方证据",
   data: "数据证据",
+  manual: "人工证据",
   news: "新闻证据",
   price: "价格证据",
   primary: "一手证据",

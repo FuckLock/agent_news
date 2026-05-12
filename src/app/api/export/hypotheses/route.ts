@@ -4,6 +4,7 @@ import { hypothesisStatuses, type HypothesisStatus } from "@/lib/hypothesis-type
 import { hypothesesToCsv } from "@/server/services/export-csv-service";
 import { hypothesesToMarkdown } from "@/server/services/export-markdown-service";
 import { listHypotheses } from "@/server/repositories/hypothesis-repository";
+import { getValidationTasks } from "@/server/services/validation-task-service";
 import {
   auditExportText,
   downloadHeaders,
@@ -27,15 +28,24 @@ export async function GET(request: Request) {
   try {
     migrate();
     const { format, status } = parseRequest(request);
-    const all = await listHypotheses();
+    const [all, validationTasks] = await Promise.all([
+      listHypotheses(),
+      getValidationTasks(),
+    ]);
     const selected = status ? all.filter((hypothesis) => hypothesis.status === status) : all;
-    const raw = format === "csv" ? hypothesesToCsv(selected) : hypothesesToMarkdown(selected);
+    const selectedIds = new Set(selected.map((hypothesis) => hypothesis.id));
+    const selectedTasks = validationTasks.filter((task) =>
+      task.hypothesisId ? selectedIds.has(task.hypothesisId) : false,
+    );
+    const raw = format === "csv"
+      ? hypothesesToCsv(selected, selectedTasks)
+      : hypothesesToMarkdown(selected, selectedTasks);
     const audit = auditExportText(raw);
     await recordExportJob({
       audit,
       exportType: "hypotheses",
       format,
-      itemCount: selected.length,
+      itemCount: selected.length + selectedTasks.length,
     });
 
     return new NextResponse(audit.redactedText, {

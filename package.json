@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
-    "db:self-test": "tsx src/db/self-test.ts"
+    "db:self-test": "tsx src/db/self-test.ts",
+    "release:prepare": "next build && node scripts/prepare-standalone-release.mjs"
   },
   "dependencies": {
     "better-sqlite3": "12.9.0",

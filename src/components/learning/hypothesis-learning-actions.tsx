@@ -36,6 +36,7 @@ export function HypothesisLearningActions({ hypothesis }: HypothesisLearningActi
           explanation: hypothesis.summaryZh ?? hypothesis.thesis,
           hypothesisId: hypothesis.id,
           insightCardId: hypothesis.insightCardId,
+          opportunityCandidateId: hypothesis.card?.opportunityCandidateId,
           sourceType: "hypothesis",
           term,
         }),
@@ -68,6 +69,7 @@ export function HypothesisLearningActions({ hypothesis }: HypothesisLearningActi
       <TermExplainer
         hypothesisId={hypothesis.id}
         insightCardId={hypothesis.insightCardId}
+        opportunityCandidateId={hypothesis.card?.opportunityCandidateId}
         sourceType="hypothesis"
         terms={terms}
       />
